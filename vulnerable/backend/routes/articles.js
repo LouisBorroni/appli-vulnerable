@@ -21,14 +21,30 @@ router.post('/search', async (req, res) => {
   );
 
   const { title } = req.body;
-  const sql = `SELECT * FROM articles WHERE title LIKE '%${title}%'`;
+
+  // CORRECTION : Validation et filtrage des entrées utilisateur
+  if (!title || typeof title !== 'string') {
+    return res.status(400).json({ error: 'Paramètre de recherche invalide' });
+  }
+
+  if (title.length > 100) {
+    return res.status(400).json({ error: 'La recherche est trop longue (max 100 caractères)' });
+  }
+
+  // VULNÉRABLE - Injection SQL : concaténation directe
+  // const sql = `SELECT * FROM articles WHERE title LIKE '%${title}%'`;
+  // const [results] = await req.db.query(sql);
+
+  // CORRECTION: Requêtes préparées avec placeholders
+  const sql = 'SELECT * FROM articles WHERE title LIKE ?';
   console.log(sql);
 
   try {
-    const [results] = await req.db.query(sql);
+    const [results] = await req.db.execute(sql, [`%${title}%`]);
     res.json(results);
   } catch (err) {
     console.error('Erreur lors de la recherche des articles :', err);
+    // Ne jamais exposer les détails de l'erreur SQL à l'utilisateur
     res.status(500).json({ error: 'Erreur lors de la recherche des articles' });
   }
 });
