@@ -2,6 +2,9 @@ const express = require('express');
 const router = express.Router();
 const { authenticate, authorizeAdmin } = require('../middlewares/authMiddleware');
 
+// Solution : Validation et filtrage côté serveur
+const validator = require('validator');
+
 // Route pour lister les commentaires d'un article
 router.get('/articles/:id/comments', async (req, res) => {
   const { id } = req.params;
@@ -37,15 +40,28 @@ router.get('/comments/:id', async (req, res) => {
 router.post('/articles/:id/comments', async (req, res) => {
   const { id } = req.params;
   const { content, user_id } = req.body;
-  //const sql = 'INSERT INTO comments (content, user_id, article_id) VALUES (?, ?, ?)';
-  const sql = `INSERT INTO comments (user_id, article_id, content) VALUES (${user_id}, ${id}, '${content}')`;
-  //const sql = `SELECT * FROM comments WHERE user_id = ${user_id}`;
+
+  // VULNÉRABLE - Injection SQL + XSS :
+  // 1. Concaténation directe dans la requête SQL (permet l'injection SQL)
+  // 2. Aucune sanitization du contenu (permet le XSS stocké)
+  // const sql = `INSERT INTO comments (user_id, article_id, content) VALUES (${user_id}, ${id}, '${content}')`;
+  // const [results] = await req.db.query(sql);
+
+  // CORRIGÉ : Validation et échappement du contenu HTML
+  // validator.escape() transforme < en &lt;, > en &gt;, etc.
+  const sanitizedContent = validator.escape(content);
+
+  // CORRIGÉ - Utilisation de requêtes préparées pour éviter l'injection SQL
+  // Les ? sont remplacés de manière sécurisée par les valeurs du tableau
+  const sql = 'INSERT INTO comments (user_id, article_id, content) VALUES (?, ?, ?)';
+
   try {
-    //const [results] = await req.db.execute(sql, [content, user_id, id]);
-    const [results] = await req.db.query(sql);
+    // Exécution de la requête préparée avec les valeurs échappées
+    const [results] = await req.db.execute(sql, [user_id, id, sanitizedContent]);
+
     const newComment = {
       id: results.insertId,
-      content,
+      content: sanitizedContent, // Retourner le contenu sanitizé
       user_id,
       article_id: id
     };

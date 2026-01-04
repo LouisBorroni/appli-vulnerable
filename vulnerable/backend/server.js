@@ -6,8 +6,38 @@ require('dotenv').config();
 const initializeDbConnection = require('./db');
 
 const app = express();
-app.use(cors());
+
+// VULNÉRABLE - CORS mal configuré : Accepte toutes les origines
+// app.use(cors());
+
+// CORRIGÉ - CORS restrictif (optionnel, mais meilleure pratique)
+app.use(cors({
+  origin: 'http://localhost:4000', // Autoriser uniquement le frontend
+  credentials: true
+}));
+
 app.use(bodyParser.json());
+
+// Solution : Content Security Policy (CSP)
+// Middleware pour ajouter des headers de sécurité HTTP
+app.use((req, res, next) => {
+  // CSP : Bloque l'exécution de scripts inline et n'autorise que les scripts du même domaine
+  res.setHeader("Content-Security-Policy", "script-src 'self'; object-src 'none';");
+
+  // X-XSS-Protection : Active la protection XSS du navigateur (legacy)
+  res.setHeader("X-XSS-Protection", "1; mode=block");
+
+  // X-Content-Type-Options : Empêche le MIME type sniffing
+  res.setHeader("X-Content-Type-Options", "nosniff");
+
+  // X-Frame-Options : Empêche le clickjacking
+  res.setHeader("X-Frame-Options", "DENY");
+
+  // Referrer-Policy : Contrôle les informations envoyées dans le header Referer
+  res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+
+  next();
+});
 
 const startServer = async () => {
   try {
