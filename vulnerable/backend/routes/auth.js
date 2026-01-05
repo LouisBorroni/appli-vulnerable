@@ -1,9 +1,11 @@
 const express = require('express');
 const router = express.Router();
 const { generateToken } = require('../utils/jwt');
+// CORRECTION : Import des middlewares de validation
+const { validateRegister, validateLogin } = require('../middlewares/validation');
 
-// Route pour s'inscrire
-router.post('/register', async (req, res) => {
+// CORRECTION : Route pour s'inscrire avec validation
+router.post('/register', validateRegister, async (req, res) => {
   const { username, email, password } = req.body;
   const checkSql = 'SELECT * FROM users WHERE email = ? OR username = ?';
   const insertSql = 'INSERT INTO users (username, email, password) VALUES (?, ?, ?)';
@@ -20,8 +22,8 @@ router.post('/register', async (req, res) => {
   }
 });
 
-// Route pour se connecter
-router.post('/login', async (req, res) => {
+// CORRECTION : Route pour se connecter avec validation
+router.post('/login', validateLogin, async (req, res) => {
   const { email, password } = req.body;
   const sql = 'SELECT * FROM users WHERE email = ?';
   try {

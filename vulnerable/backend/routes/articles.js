@@ -1,6 +1,8 @@
 const express = require('express');
 const router = express.Router();
 const { authenticate, authorizeAdmin } = require('../middlewares/authMiddleware');
+// CORRECTION : Import du middleware de validation
+const { validateArticle } = require('../middlewares/validation');
 
 // Route pour récupérer tous les articles
 router.get('/', async (req, res) => {
@@ -49,8 +51,8 @@ router.get('/:id', async (req, res) => {
   }
 });
 
-// Route pour créer un nouvel article
-router.post('/', async (req, res) => {
+// CORRECTION : Route pour créer un nouvel article avec validation
+router.post('/', validateArticle, async (req, res) => {
   const { title, content, author_id } = req.body;
   const sql = 'INSERT INTO articles (title, content, author_id) VALUES (?, ?, ?)';
   try {
@@ -68,8 +70,8 @@ router.post('/', async (req, res) => {
   }
 });
 
-// Route pour modifier un article
-router.put('/:id', async (req, res) => {
+// CORRECTION : Route pour modifier un article avec validation
+router.put('/:id', validateArticle, async (req, res) => {
   const { id } = req.params;
   const { title, content, author_id } = req.body;
   const sql = 'UPDATE articles SET title = ?, content = ?, author_id = ? WHERE id = ?';

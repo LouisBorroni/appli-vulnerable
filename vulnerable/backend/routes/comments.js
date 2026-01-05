@@ -1,6 +1,8 @@
 const express = require('express');
 const router = express.Router();
 const { authenticate, authorizeAdmin } = require('../middlewares/authMiddleware');
+// CORRECTION : Import du middleware de validation
+const { validateComment } = require('../middlewares/validation');
 
 // Route pour lister les commentaires d'un article
 router.get('/articles/:id/comments', async (req, res) => {
@@ -33,8 +35,8 @@ router.get('/comments/:id', async (req, res) => {
   }
 });
 
-// Route pour ajouter un commentaire
-router.post('/articles/:id/comments', async (req, res) => {
+// CORRECTION : Route pour ajouter un commentaire avec validation
+router.post('/articles/:id/comments', validateComment, async (req, res) => {
   const { id } = req.params;
   const { content, user_id } = req.body;
   //const sql = 'INSERT INTO comments (content, user_id, article_id) VALUES (?, ?, ?)';
