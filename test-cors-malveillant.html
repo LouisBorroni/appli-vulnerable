@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test CORS - Site Malveillant</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #d32f2f;
+        }
+        button {
+            background: #d32f2f;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            font-size: 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 10px 5px;
+        }
+        button:hover {
+            background: #b71c1c;
+        }
+        #result {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 4px;
+            white-space: pre-wrap;
+            font-family: monospace;
+            font-size: 14px;
+        }
+        .error {
+            background: #ffebee;
+            border-left: 4px solid #d32f2f;
+            color: #c62828;
+        }
+        .success {
+            background: #e8f5e9;
+            border-left: 4px solid #4caf50;
+            color: #2e7d32;
+        }
+        .info {
+            background: #e3f2fd;
+            border-left: 4px solid #2196f3;
+            color: #1565c0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚨 Test CORS - Simulation d'attaque</h1>
+        <p><strong>Ce fichier simule un site malveillant</strong> qui essaie d'accéder à votre API.</p>
+        <p>Origine actuelle : <code id="origin"></code></p>
+
+        <h3>Tests d'attaque :</h3>
+
+        <button onclick="testGetUsers()">1. Tenter de récupérer les utilisateurs</button>
+        <button onclick="testGetArticles()">2. Tenter de récupérer les articles</button>
+        <button onclick="testCreateArticle()">3. Tenter de créer un article</button>
+        <button onclick="testDeleteArticle()">4. Tenter de supprimer un article</button>
+
+        <div id="result"></div>
+    </div>
+
+    <script>
+        // Afficher l'origine actuelle
+        document.getElementById('origin').textContent = window.location.origin;
+
+        const API_URL = 'http://localhost:4001/api';
+        const resultDiv = document.getElementById('result');
+
+        function showResult(title, message, type) {
+            resultDiv.className = type;
+            resultDiv.innerHTML = `<strong>${title}</strong>\n${message}`;
+        }
+
+        // Test 1 : Récupérer les utilisateurs
+        async function testGetUsers() {
+            showResult('Test en cours...', 'Tentative de récupération des utilisateurs...', 'info');
+
+            try {
+                const response = await fetch(`${API_URL}/users`, {
+                    method: 'GET',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                const data = await response.json();
+                showResult(
+                    '❌ VULNÉRABILITÉ DÉTECTÉE !',
+                    `L'API a répondu avec les données :\n${JSON.stringify(data, null, 2)}\n\nCORS n'est PAS restrictif !`,
+                    'error'
+                );
+            } catch (error) {
+                showResult(
+                    '✅ CORS FONCTIONNE !',
+                    `Erreur CORS détectée :\n${error.message}\n\nLa requête a été bloquée par le navigateur.\nL'origine "${window.location.origin}" n'est pas autorisée.`,
+                    'success'
+                );
+            }
+        }
+
+        // Test 2 : Récupérer les articles
+        async function testGetArticles() {
+            showResult('Test en cours...', 'Tentative de récupération des articles...', 'info');
+
+            try {
+                const response = await fetch(`${API_URL}/articles`, {
+                    method: 'GET',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                const data = await response.json();
+                showResult(
+                    '❌ VULNÉRABILITÉ DÉTECTÉE !',
+                    `L'API a répondu avec ${data.length} articles\n\nCORS n'est PAS restrictif !`,
+                    'error'
+                );
+            } catch (error) {
+                showResult(
+                    '✅ CORS FONCTIONNE !',
+                    `Erreur CORS détectée :\n${error.message}\n\nLa requête a été bloquée.`,
+                    'success'
+                );
+            }
+        }
+
+        // Test 3 : Créer un article malveillant
+        async function testCreateArticle() {
+            showResult('Test en cours...', 'Tentative de création d\'un article malveillant...', 'info');
+
+            try {
+                const response = await fetch(`${API_URL}/articles`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': 'Bearer fake-token'
+                    },
+                    body: JSON.stringify({
+                        title: 'Article malveillant',
+                        content: 'Ceci est une tentative d\'injection'
+                    })
+                });
+
+                const data = await response.json();
+                showResult(
+                    '❌ VULNÉRABILITÉ DÉTECTÉE !',
+                    `Article créé avec succès !\n${JSON.stringify(data, null, 2)}\n\nCORS n'est PAS restrictif !`,
+                    'error'
+                );
+            } catch (error) {
+                showResult(
+                    '✅ CORS FONCTIONNE !',
+                    `Erreur CORS détectée :\n${error.message}\n\nLa requête POST a été bloquée.`,
+                    'success'
+                );
+            }
+        }
+
+        // Test 4 : Supprimer un article
+        async function testDeleteArticle() {
+            showResult('Test en cours...', 'Tentative de suppression d\'un article...', 'info');
+
+            try {
+                const response = await fetch(`${API_URL}/articles/1`, {
+                    method: 'DELETE',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': 'Bearer fake-token'
+                    }
+                });
+
+                const data = await response.json();
+                showResult(
+                    '❌ VULNÉRABILITÉ DÉTECTÉE !',
+                    `Article supprimé !\n${JSON.stringify(data, null, 2)}\n\nCORS n'est PAS restrictif !`,
+                    'error'
+                );
+            } catch (error) {
+                showResult(
+                    '✅ CORS FONCTIONNE !',
+                    `Erreur CORS détectée :\n${error.message}\n\nLa requête DELETE a été bloquée.`,
+                    'success'
+                );
+            }
+        }
+
+        // Message d'information au chargement
+        showResult(
+            'ℹ️ Instructions',
+            'Cliquez sur les boutons pour tester la sécurité CORS de votre API.\n\n' +
+            'Si CORS est bien configuré : Toutes les requêtes seront BLOQUÉES ✅\n' +
+            'Si CORS est vulnérable : Les requêtes réussiront ❌',
+            'info'
+        );
+    </script>
+</body>
+</html>

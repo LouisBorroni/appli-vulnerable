@@ -6,7 +6,15 @@ require('dotenv').config();
 const initializeDbConnection = require('./db');
 
 const app = express();
-app.use(cors());
+
+// CORRECTION : Configuration CORS restrictive
+app.use(cors({
+  origin: 'http://localhost:4000', // Autorise uniquement le frontend
+  credentials: true, // Permet l'envoi de cookies/tokens
+  methods: ['GET', 'POST', 'PUT', 'DELETE'], // Méthodes HTTP autorisées
+  allowedHeaders: ['Content-Type', 'Authorization'] // Headers autorisés
+}));
+
 app.use(bodyParser.json());
 
 const startServer = async () => {
