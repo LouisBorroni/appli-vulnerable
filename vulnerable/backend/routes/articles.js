@@ -50,9 +50,18 @@ router.get('/:id', async (req, res) => {
 });
 
 // Route pour créer un nouvel article
-router.post('/', async (req, res) => {
-  const { title, content, author_id } = req.body;
+router.post('/', authenticate, async (req, res) => {
+  const { title, content } = req.body;
+
+  // VULNÉRABLE - Confiance aveugle dans author_id
+  // const { title, content, author_id } = req.body;
+  // const sql = 'INSERT INTO articles (title, content, author_id) VALUES (?, ?, ?)';
+  // const [results] = await req.db.execute(sql, [title, content, author_id]);
+
+  // CORRECTION : Utiliser l'ID de l'utilisateur authentifié
+  const author_id = req.user.id;
   const sql = 'INSERT INTO articles (title, content, author_id) VALUES (?, ?, ?)';
+
   try {
     const [results] = await req.db.execute(sql, [title, content, author_id]);
     const newArticle = {
@@ -69,20 +78,37 @@ router.post('/', async (req, res) => {
 });
 
 // Route pour modifier un article
-router.put('/:id', async (req, res) => {
+router.put('/:id', authenticate, async (req, res) => {
   const { id } = req.params;
-  const { title, content, author_id } = req.body;
-  const sql = 'UPDATE articles SET title = ?, content = ?, author_id = ? WHERE id = ?';
+  const { title, content } = req.body;
+
   try {
-    const [results] = await req.db.execute(sql, [title, content, author_id, id]);
-    if (results.affectedRows === 0) {
+    // CORRECTION : Vérifier que l'utilisateur est propriétaire de l'article
+    const checkOwnerSql = 'SELECT author_id FROM articles WHERE id = ?';
+    const [article] = await req.db.execute(checkOwnerSql, [id]);
+
+    if (article.length === 0) {
       return res.status(404).json({ error: 'Article introuvable' });
     }
+
+    if (article[0].author_id !== req.user.id) {
+      return res.status(403).json({ error: 'Vous ne pouvez modifier que vos propres articles' });
+    }
+
+    // VULNÉRABLE - Confiance aveugle dans author_id + pas de vérification de propriété
+    // const { title, content, author_id } = req.body;
+    // const sql = 'UPDATE articles SET title = ?, content = ?, author_id = ? WHERE id = ?';
+    // const [results] = await req.db.execute(sql, [title, content, author_id, id]);
+
+    // CORRECTION : Mise à jour sans modifier author_id
+    const sql = 'UPDATE articles SET title = ?, content = ? WHERE id = ?';
+    await req.db.execute(sql, [title, content, id]);
+
     const updatedArticle = {
       id,
       title,
       content,
-      author_id
+      author_id: req.user.id
     };
     res.json({ message: 'Article modifié avec succès', article: updatedArticle });
   } catch (err) {
@@ -94,12 +120,28 @@ router.put('/:id', async (req, res) => {
 // Route pour supprimer un article
 router.delete('/:id', authenticate, authorizeAdmin, async (req, res) => {
   const { id } = req.params;
-  const sql = 'DELETE FROM articles WHERE id = ?';
+
   try {
-    const [results] = await req.db.execute(sql, [id]);
-    if (results.affectedRows === 0) {
+    // CORRECTION : Vérifier que l'admin est propriétaire de l'article
+    const checkOwnerSql = 'SELECT author_id FROM articles WHERE id = ?';
+    const [article] = await req.db.execute(checkOwnerSql, [id]);
+
+    if (article.length === 0) {
       return res.status(404).json({ error: 'Article introuvable' });
     }
+
+    if (article[0].author_id !== req.user.id) {
+      return res.status(403).json({ error: 'Vous ne pouvez supprimer que vos propres articles' });
+    }
+
+    // VULNÉRABLE - Pas de vérification de propriété
+    // const sql = 'DELETE FROM articles WHERE id = ?';
+    // const [results] = await req.db.execute(sql, [id]);
+
+    // CORRECTION : Suppression avec vérification de propriété
+    const sql = 'DELETE FROM articles WHERE id = ?';
+    await req.db.execute(sql, [id]);
+
     res.json({ message: 'Article supprimé avec succès' });
   } catch (err) {
     console.error('Erreur lors de la suppression de l\'article :', err);

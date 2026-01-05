@@ -79,10 +79,10 @@ const AdminArticlesPage = () => {
 
     if (editingArticle) {
       // Mise à jour d'un article existant
+      // CORRECTION : Ne plus envoyer author_id (géré côté backend)
       const newArticle = {
         title,
         content,
-        author_id: user ? user.id : undefined,
       };
 
       try {
@@ -96,31 +96,40 @@ const AdminArticlesPage = () => {
         setEditingArticle(null);
         setTitle("");
         setContent("");
-      } catch (error) {
+      } catch (error: any) {
         console.error("Erreur lors de la mise à jour de l'article :", error);
-        toast.error("Impossible de mettre à jour l'article.");
+        // Gérer l'erreur 403 Forbidden (pas le propriétaire)
+        if (error.response?.status === 403) {
+          toast.error("Vous ne pouvez modifier que vos propres articles.");
+        } else {
+          toast.error("Impossible de mettre à jour l'article.");
+        }
       }
 
     } else {
       // Ajout d'un nouvel article
+      // CORRECTION : Ne plus envoyer author_id (géré côté backend)
       const newArticle = {
         title,
         content,
-        author_id: user ? user.id : undefined,
       };
 
       try {
         const response = await axiosInstance.post("/articles", newArticle);
         toast.success("Article ajouté !");
-        setArticles([...articles, { ...newArticle, id: response.data.id, comments: [] }]);
+        setArticles([...articles, { ...response.data.article, comments: [] }]);
         setTitle("");
         setContent("");
         if (quillRef.current) {
           quillRef.current.getEditor().root.innerHTML = "";
         }
-      } catch (error) {
+      } catch (error: any) {
         console.error("Erreur lors de l'ajout de l'article :", error);
-        toast.error("Impossible d'ajouter l'article.");
+        if (error.response?.status === 401) {
+          toast.error("Vous devez être connecté pour créer un article.");
+        } else {
+          toast.error("Impossible d'ajouter l'article.");
+        }
       }
 
     }
@@ -148,9 +157,14 @@ const AdminArticlesPage = () => {
         toast.success("Article supprimé !");
         setArticles(articles.filter((article) => article.id !== id));
       })
-      .catch((error) => {
+      .catch((error: any) => {
         console.error("Erreur lors de la suppression de l'article :", error);
-        toast.error("Impossible de supprimer l'article.");
+        // Gérer l'erreur 403 Forbidden (pas le propriétaire)
+        if (error.response?.status === 403) {
+          toast.error("Vous ne pouvez supprimer que vos propres articles.");
+        } else {
+          toast.error("Impossible de supprimer l'article.");
+        }
       });
   };
 
@@ -168,9 +182,16 @@ const AdminArticlesPage = () => {
           )
         );
       })
-      .catch((error) => {
+      .catch((error: any) => {
         console.error("Erreur lors de la suppression du commentaire :", error);
-        toast.error("Impossible de supprimer le commentaire.");
+        // Gérer l'erreur 403 Forbidden (pas le propriétaire)
+        if (error.response?.status === 403) {
+          toast.error("Vous ne pouvez supprimer que vos propres commentaires.");
+        } else if (error.response?.status === 401) {
+          toast.error("Vous devez être connecté pour supprimer un commentaire.");
+        } else {
+          toast.error("Impossible de supprimer le commentaire.");
+        }
       });
   };
 

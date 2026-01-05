@@ -40,9 +40,14 @@ const AdminUsersPage = () => {
         toast.success("Utilisateur supprimé !");
         setUsers(users.filter((user) => user.id !== id));
       })
-      .catch((error) => {
+      .catch((error: any) => {
         console.error("Erreur lors de la suppression de l'utilisateur :", error);
-        toast.error("Impossible de supprimer l'utilisateur.");
+        // Gérer les erreurs 403 Forbidden
+        if (error.response?.status === 403) {
+          toast.error(error.response?.data?.error || "Vous ne pouvez pas supprimer cet utilisateur.");
+        } else {
+          toast.error("Impossible de supprimer l'utilisateur.");
+        }
       });
   };
 
@@ -58,10 +63,15 @@ const AdminUsersPage = () => {
     try {
       const response = await axiosInstance.put(`/users/${id}`, user);
       toast.success("Rôle mis à jour !");
-      setUsers(users.map((user) => (user.id === id ? response.data : user)));
-    } catch (error) {
+      setUsers(users.map((user) => (user.id === id ? response.data.user : user)));
+    } catch (error: any) {
       console.error("Erreur lors de la mise à jour du rôle :", error);
-      toast.error("Impossible de mettre à jour le rôle.");
+      // Gérer les erreurs 403 Forbidden
+      if (error.response?.status === 403) {
+        toast.error(error.response?.data?.error || "Vous ne pouvez pas modifier ce rôle.");
+      } else {
+        toast.error("Impossible de mettre à jour le rôle.");
+      }
     }
   }
 

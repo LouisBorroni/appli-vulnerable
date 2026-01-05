@@ -56,12 +56,34 @@ router.post('/articles/:id/comments', async (req, res) => {
   }
 });
 
-// Route pour supprimer un commentaire (admin seulement)
-router.delete('/comments/:id', async (req, res) => {
+// Route pour supprimer un commentaire
+router.delete('/comments/:id', authenticate, async (req, res) => {
   const { id } = req.params;
-  const sql = 'DELETE FROM comments WHERE id = ?';
+
   try {
+    // CORRECTION : Vérifier que l'utilisateur est propriétaire du commentaire OU admin
+    const checkOwnerSql = 'SELECT user_id FROM comments WHERE id = ?';
+    const [comment] = await req.db.execute(checkOwnerSql, [id]);
+
+    if (comment.length === 0) {
+      return res.status(404).json({ error: 'Commentaire introuvable' });
+    }
+
+    // Permettre la suppression si :
+    // - L'utilisateur est propriétaire du commentaire
+    // - OU l'utilisateur est admin (pour modération)
+    if (comment[0].user_id !== req.user.id && req.user.role !== 'admin') {
+      return res.status(403).json({ error: 'Vous ne pouvez supprimer que vos propres commentaires' });
+    }
+
+    // VULNÉRABLE - Aucune authentification ni vérification
+    // const sql = 'DELETE FROM comments WHERE id = ?';
+    // await req.db.execute(sql, [id]);
+
+    // CORRECTION : Suppression avec authentification et vérification (propriétaire OU admin)
+    const sql = 'DELETE FROM comments WHERE id = ?';
     await req.db.execute(sql, [id]);
+
     res.json({ message: 'Commentaire supprimé avec succès' });
   } catch (err) {
     console.error('Erreur lors de la suppression du commentaire :', err);
