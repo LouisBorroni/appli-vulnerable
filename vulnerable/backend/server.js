@@ -1,6 +1,7 @@
 const express = require('express');
 const bodyParser = require('body-parser');
 const cors = require('cors');
+const rateLimit = require('express-rate-limit');
 require('dotenv').config();
 
 const initializeDbConnection = require('./db');
@@ -16,6 +17,32 @@ app.use(cors({
 }));
 
 app.use(bodyParser.json());
+
+// CORRECTION : Rate limiting global (protection DoS)
+const globalLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 100, // 100 req max par IP
+  message: {
+    error: 'Trop de requêtes depuis cette IP, veuillez réessayer plus tard.'
+  },
+  standardHeaders: true, // Retourne les headers RateLimit-*
+  legacyHeaders: false,
+});
+
+// CORRECTION : Rate limiting strict pour auth (anti-bruteforce)
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 5, // 5 tentatives maximum
+  skipSuccessfulRequests: true, // que les echec
+  message: {
+    error: 'Trop de tentatives de connexion. Réessayez dans 15 minutes.'
+  },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+// Application du rate limiting global
+app.use(globalLimiter);
 
 const startServer = async () => {
   try {

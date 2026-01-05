@@ -1,6 +1,19 @@
 const express = require('express');
 const router = express.Router();
 const { generateToken } = require('../utils/jwt');
+const rateLimit = require('express-rate-limit');
+
+// CORRECTION : Rate limiting strict pour authentification (anti-bruteforce)
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 5, // 5 tentatives maxi
+  skipSuccessfulRequests: true, // que les echecs
+  message: {
+    error: 'Trop de tentatives de connexion. Réessayez dans 15 minutes.'
+  },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
 
 // Route pour s'inscrire
 router.post('/register', async (req, res) => {
@@ -20,8 +33,8 @@ router.post('/register', async (req, res) => {
   }
 });
 
-// Route pour se connecter
-router.post('/login', async (req, res) => {
+// CORRECTION : Route pour se connecter avec rate limiting
+router.post('/login', authLimiter, async (req, res) => {
   const { email, password } = req.body;
   const sql = 'SELECT * FROM users WHERE email = ?';
   try {
