@@ -34,15 +34,20 @@ router.get('/comments/:id', async (req, res) => {
 });
 
 // Route pour ajouter un commentaire
-router.post('/articles/:id/comments', async (req, res) => {
+router.post('/articles/:id/comments', authenticate, async (req, res) => {
   const { id } = req.params;
-  const { content, user_id } = req.body;
-  //const sql = 'INSERT INTO comments (content, user_id, article_id) VALUES (?, ?, ?)';
-  const sql = `INSERT INTO comments (user_id, article_id, content) VALUES (${user_id}, ${id}, '${content}')`;
-  //const sql = `SELECT * FROM comments WHERE user_id = ${user_id}`;
+  const { content } = req.body;
+
+  // CORRECTION : Utiliser l'ID de l'utilisateur authentifié (pas celui du body)
+  const user_id = req.user.id;
+
+  // CORRECTION : Utiliser une requête préparée avec des placeholders
+  const sql = 'INSERT INTO comments (user_id, article_id, content) VALUES (?, ?, ?)';
+
   try {
-    //const [results] = await req.db.execute(sql, [content, user_id, id]);
-    const [results] = await req.db.query(sql);
+    // CORRECTION : Utiliser execute() avec paramètres (pas query())
+    const [results] = await req.db.execute(sql, [user_id, id, content]);
+
     const newComment = {
       id: results.insertId,
       content,
